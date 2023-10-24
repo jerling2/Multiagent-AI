@@ -69,9 +69,24 @@ class ReflexAgent(Agent):
         # Useful information you can extract from a GameState (pacman.py)
         successorGameState = currentGameState.generatePacmanSuccessor(action)
         newPos = successorGameState.getPacmanPosition()
+        print("Current Position", newPos)
         newFood = successorGameState.getFood()
+        print("Food Grid", newFood)
         newGhostStates = successorGameState.getGhostStates()
+        print("New Ghost States", [ghostState.location for ghostState in newGhostStates])
         newScaredTimes = [ghostState.scaredTimer for ghostState in newGhostStates]
+        print("New Scared Times", newScaredTimes)
+
+        # 1. Go to food 
+        #   1. Where is the food
+        #   2. How close am i to the food?
+        #   3. Go to the nearest food
+        # 2. Avoid ghosts
+        #   1. Where are the ghosts?
+        #   2. Where am I?
+        #   3. Avoid closest ghost
+
+
 
         "*** YOUR CODE HERE ***"
         return successorGameState.getScore()
