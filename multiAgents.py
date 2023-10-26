@@ -51,12 +51,6 @@ class ReflexAgent(Agent):
         "Add more of your code here if you want to"
 
         return legalMoves[chosenIndex]
-    
-    def euclidianDistance(self, pos1, pos2):
-        x1,y1 = pos1
-        x2, y2 = pos2
-        return sqrt((x2 - x1)**2 + (y2 - y1)**2)
-
 
     def foodHeuristic(self, foodGrid, capsules, position, walls):
         """
@@ -80,12 +74,17 @@ class ReflexAgent(Agent):
         
         return foodHeuristic
     
+    def euclidianDistance(self, pos1, pos2):
+        x1,y1 = pos1
+        x2, y2 = pos2
+        return sqrt((x2 - x1)**2 + (y2 - y1)**2)
+    
     def wallPunishment(self, pos1, pos2, walls):
         """
         This penalizes the cost if the manhattan distance runs into the wall
         """
         x1, y1 = pos1
-        x2, y2 =pos2
+        x2, y2 = pos2
         # Determine the direction along the x-axis
         x_direction = 1 if x2 > x1 else -1
         # Determine the direction along the y-axis
@@ -145,7 +144,7 @@ class ReflexAgent(Agent):
         to create a masterful evaluation function.
         """
 
-        # TODO: This scores Q1 4/4 but it doesn't account for scaredTimers, so pacman has random pauses where he just stands there, menacingly
+        # NOTE: This scores Q1 4/4 but it doesn't account for scaredTimers, so pacman has random pauses where he just stands there, menacingly
 
         successorGameState = currentGameState.generatePacmanSuccessor(action)
         currentPosition = currentGameState.getPacmanPosition()
@@ -161,8 +160,11 @@ class ReflexAgent(Agent):
         maxReward = manhattanDistance((0,0), (currentGameState.data.layout.width, currentGameState.data.layout.height))
 
         # First, check to see if a food pellet was consumed by the action
+        # NOTE This doesn't account for capsules. Can append them for performance
+
         if len(successorFood.asList()) < len(currentFood.asList()):
             successorFoodHeuristic = 0
+
         # If not, see how close each of the states are to eating a pellet
         else:
             successorFoodHeuristic = self.foodHeuristic(successorFood, currentCapsules, successorPosition, walls)
