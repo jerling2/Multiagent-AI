@@ -456,7 +456,6 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         pacmanIndex = 0
 
         def maxValue(state, depth):
-
             # Base Case: depth or leaf node is reached
             if state.isWin() or state.isLose() or (depth == self.depth):
                 return self.evaluationFunction(state)
@@ -470,13 +469,14 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
             return value
         
         def expectedValue(state, depth, ghostIndex):
-
             # Base Case: depth or leaf node is reached
             if state.isWin() or state.isLose() or (depth == self.depth):
                 return self.evaluationFunction(state)
             value = 0
 
             # Calculate the probability of the ghost agent taking a specific move.
+            # We are using a uniform probability which means all moves have an
+            # equal chance of being picked.
             legalActions = state.getLegalActions(ghostIndex)
             if len(legalActions) != 0:
                 uniformProbability = 1 / len(legalActions)
@@ -484,13 +484,13 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
                 uniformProbability = 1
 
             for action in state.getLegalActions(ghostIndex):
-
-                # Find the minimum value of the actions pacman will take if this is the last ghost agent
+                # This is the last ghost, which means the next agent is Pacman. Pacman wants to maximize
+                # its values, so we use the maxValue instead of the expectedValue.
                 if ghostIndex == gameState.getNumAgents() - 1:
                     pacmanSuccessorState = maxValue(state.generateSuccessor(ghostIndex, action), depth + 1)
                     value += uniformProbability * pacmanSuccessorState
 
-                # Find the minimum value of the actions other ghost agents will take
+                # Find the expected value of the actions other ghost agents will take.
                 else:
                     ghostSuccessorState =  expectedValue(state.generateSuccessor(ghostIndex, action), depth, ghostIndex + 1)
                     value += uniformProbability * ghostSuccessorState
@@ -501,7 +501,7 @@ class ExpectimaxAgent(MultiAgentSearchAgent):
         bestAction = None
         bestValue = float("-inf")
 
-        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
+        # We start with the inital legal actions pacman can take, and begin the recursive call of the expectimax tree.
         for action in legalActions:
             value =  expectedValue(gameState.generateSuccessor(pacmanIndex, action), pacmanIndex, 1)
             if value > bestValue:
