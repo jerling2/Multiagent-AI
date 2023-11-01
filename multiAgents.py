@@ -315,25 +315,51 @@ class MinimaxAgent(MultiAgentSearchAgent):
         """
         Returns the minimax action from the current gameState using self.depth
         and self.evaluationFunction.
-
-        Here are some method calls that might be useful when implementing minimax.
-
-        gameState.getLegalActions(agentIndex):
-        Returns a list of legal actions for an agent
-        agentIndex=0 means Pacman, ghosts are >= 1
-
-        gameState.generateSuccessor(agentIndex, action):
-        Returns the successor game state after an agent takes an action
-
-        gameState.getNumAgents():
-        Returns the total number of agents in the game
-
-        gameState.isWin():
-        Returns whether or not the game state is a winning state
-
-        gameState.isLose():
-        Returns whether or not the game state is a losing state
         """
+
+        pacmanIndex = 0
+
+        def maxValue(state, depth):
+
+            # Base Case: depth or leaf node is reached
+            if state.isWin() or state.isLose() or (depth == self.depth):
+                return self.evaluationFunction(state)
+            value = float("-inf")
+
+            # Find the maximum value out of the actions the ghost will take
+            for action in state.getLegalActions(pacmanIndex):
+                ghostSuccessorState = minValue(state.generateSuccessor(pacmanIndex, action), depth, 1)
+                value = max(value, ghostSuccessorState)
+
+            return value
+        
+        def minValue(state, depth, ghostIndex):
+
+            # Base Case: depth or leaf node is reached
+            if state.isWin() or state.isLose() or (depth == self.depth):
+                return self.evaluationFunction(state)
+            value = float("inf")
+
+            for action in state.getLegalActions(ghostIndex):
+
+                # Find the minimum value of the actions pacman will take if this is the last ghost agent
+                if ghostIndex == gameState.getNumAgents() - 1:
+                    pacmanSuccessorState = maxValue(state.generateSuccessor(ghostIndex, action), depth + 1)
+                    value = min(value, pacmanSuccessorState)
+
+                # Find the minimum value of the actions other ghost agents will take
+                else:
+                    ghostSuccessorState =  minValue(state.generateSuccessor(ghostIndex, action), depth, ghostIndex + 1)
+                    value = min(value,ghostSuccessorState)
+
+            return value
+        
+        # This is the maximum value of the tree. 
+        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
+        legalActions = gameState.getLegalActions(pacmanIndex)
+        bestAction = max(legalActions, key=lambda x: minValue(gameState.generateSuccessor(pacmanIndex, x), pacmanIndex, 1))
+
+        return bestAction
         
         
 
