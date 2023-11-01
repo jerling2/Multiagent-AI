@@ -354,10 +354,16 @@ class MinimaxAgent(MultiAgentSearchAgent):
 
             return value
         
-        # This is the maximum value of the tree. 
-        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
         legalActions = gameState.getLegalActions(pacmanIndex)
-        bestAction = max(legalActions, key=lambda x: minValue(gameState.generateSuccessor(pacmanIndex, x), pacmanIndex, 1))
+        bestAction = None
+        bestValue = float("-inf")
+
+        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
+        for action in legalActions:
+            value =  minValue(gameState.generateSuccessor(pacmanIndex, action), pacmanIndex, 1)
+            if value > bestValue:
+                bestValue = value
+                bestAction = action
 
         return bestAction
         
@@ -367,13 +373,72 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
     """
     Your minimax agent with alpha-beta pruning (question 3)
     """
+    
 
     def getAction(self, gameState):
         """
-        Returns the minimax action using self.depth and self.evaluationFunction
+        Returns the minimax action from the current gameState using self.depth
+        and self.evaluationFunction.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+
+        pacmanIndex = 0
+
+        def maxValue(state, depth, alpha, beta):
+
+            # Base Case: depth or leaf node is reached
+            if state.isWin() or state.isLose() or (depth == self.depth):
+                return self.evaluationFunction(state)
+            value = float("-inf")
+
+            # Find the maximum value out of the actions the ghost will take
+            for action in state.getLegalActions(pacmanIndex):
+                ghostSuccessorState = minValue(state.generateSuccessor(pacmanIndex, action), depth, 1, alpha, beta)
+                value = max(value, ghostSuccessorState)
+                if value > beta:
+                    return value
+                alpha = max(alpha, value)
+            return value
+        
+        def minValue(state, depth, ghostIndex, alpha, beta):
+
+            # Base Case: depth or leaf node is reached
+            if state.isWin() or state.isLose() or (depth == self.depth):
+                return self.evaluationFunction(state)
+            value = float("inf")
+
+            for action in state.getLegalActions(ghostIndex):
+
+                # Find the minimum value of the actions pacman will take if this is the last ghost agent
+                if ghostIndex == gameState.getNumAgents() - 1:
+                    pacmanSuccessorState = maxValue(state.generateSuccessor(ghostIndex, action), depth + 1, alpha, beta)
+                    value = min(value, pacmanSuccessorState)
+                    if value < alpha:
+                        return value
+                    
+                # Find the minimum value of the actions other ghost agents will take
+                else:
+                    ghostSuccessorState =  minValue(state.generateSuccessor(ghostIndex, action), depth, ghostIndex + 1, alpha, beta)
+                    value = min(value,ghostSuccessorState)
+                    if value < alpha:
+                        return value
+                beta = min(beta, value)
+
+            return value
+        
+        alpha = float("-inf")
+        beta = float("inf")
+        
+        # This is the maximum value of the tree. 
+        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
+        legalActions = gameState.getLegalActions(pacmanIndex)
+        for action in legalActions:
+            value =  minValue(gameState.generateSuccessor(pacmanIndex, action), pacmanIndex, 1, alpha, beta)
+            if value > alpha:
+                alpha = value
+                bestAction = action
+
+        return bestAction
+        
 
 class ExpectimaxAgent(MultiAgentSearchAgent):
     """
