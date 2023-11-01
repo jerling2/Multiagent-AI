@@ -51,83 +51,6 @@ class ReflexAgent(Agent):
         "Add more of your code here if you want to"
 
         return legalMoves[chosenIndex]
-    
-    def euclidianDistance(self, pos1, pos2):
-        x1,y1 = pos1
-        x2, y2 = pos2
-        return sqrt((x2 - x1)**2 + (y2 - y1)**2)
-
-
-    def foodHeuristic(self, foodGrid, capsules, position, walls):
-        """
-        Determines the proximity of the location to the nearest food pellet
-        """
-        if not foodGrid:
-            raise("Only call this function when there are pellets left on the map.")
-        
-        foodLocations = foodGrid.asList()
-        foodLocations += capsules
-
-        # Find the closest food to pacman using Manhattan distance (lower is better)
-        foodHeuristic = float("inf")
-        for foodLocation in foodLocations:
-            manhattanFoodDistance = manhattanDistance(position, foodLocation)
-            euclidianFoodDistance = self.euclidianDistance(position, foodLocation)
-            punishment = self.wallPunishment(position, foodLocation, walls)
-            totalCost = manhattanFoodDistance + punishment + euclidianFoodDistance
-            if foodHeuristic > totalCost:
-                foodHeuristic = totalCost
-        
-        return foodHeuristic
-    
-    def wallPunishment(self, pos1, pos2, walls):
-        """
-        This penalizes the cost if the manhattan distance runs into the wall
-        """
-        x1, y1 = pos1
-        x2, y2 =pos2
-        # Determine the direction along the x-axis
-        x_direction = 1 if x2 > x1 else -1
-        # Determine the direction along the y-axis
-        y_direction = 1 if y2 > y1 else -1
-
-        wall_in_x, wall_in_y = False, False
-
-        # Move along the x-axis
-        for x in range((x1 + x_direction), (x2 + x_direction), x_direction):
-            if walls[x][y1]:
-                wall_in_x = True
-            if walls[x][y2]:
-                wall_in_y = True
-
-        # Move along the y-axis
-        for y in range((y1 + y_direction), (y2+ y_direction), y_direction):
-            if walls[x2][y]:
-                wall_in_x = True
-            if walls[x1][y]:
-                wall_in_y = True
-
-        return 2 if wall_in_y and wall_in_x else 0
-
-    
-    
-    def proximityToGhosts(self, ghostLocations, position):
-        """
-        Determine the proximity of the location to the nearest non-scared ghost
-        """
-        if not ghostLocations:
-            return 0
-        
-        # Find the closest ghost to pacman using Manhattan distance
-        closestGhostDistance = float("-inf")
-        for ghostLocation in ghostLocations:
-            currentGhostDistance = manhattanDistance(position, ghostLocation)
-            if currentGhostDistance > closestGhostDistance:
-                closestGhostDistance = currentGhostDistance
-
-        return closestGhostDistance
-        
-   
 
     def foodHeuristic(self, foodGrid, capsules, position, walls):
         """
@@ -354,10 +277,16 @@ class MinimaxAgent(MultiAgentSearchAgent):
 
             return value
         
-        # This is the maximum value of the tree. 
-        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
         legalActions = gameState.getLegalActions(pacmanIndex)
-        bestAction = max(legalActions, key=lambda x: minValue(gameState.generateSuccessor(pacmanIndex, x), pacmanIndex, 1))
+        bestAction = None
+        bestValue = float("-inf")
+
+        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
+        for action in legalActions:
+            value =  minValue(gameState.generateSuccessor(pacmanIndex, action), pacmanIndex, 1)
+            if value > bestValue:
+                bestValue = value
+                bestAction = action
 
         return bestAction
         
@@ -367,13 +296,72 @@ class AlphaBetaAgent(MultiAgentSearchAgent):
     """
     Your minimax agent with alpha-beta pruning (question 3)
     """
+    
 
     def getAction(self, gameState):
         """
-        Returns the minimax action using self.depth and self.evaluationFunction
+        Returns the minimax action from the current gameState using self.depth
+        and self.evaluationFunction.
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+
+        pacmanIndex = 0
+
+        def maxValue(state, depth, alpha, beta):
+
+            # Base Case: depth or leaf node is reached
+            if state.isWin() or state.isLose() or (depth == self.depth):
+                return self.evaluationFunction(state)
+            value = float("-inf")
+
+            # Find the maximum value out of the actions the ghost will take
+            for action in state.getLegalActions(pacmanIndex):
+                ghostSuccessorState = minValue(state.generateSuccessor(pacmanIndex, action), depth, 1, alpha, beta)
+                value = max(value, ghostSuccessorState)
+                if value > beta:
+                    return value
+                alpha = max(alpha, value)
+            return value
+        
+        def minValue(state, depth, ghostIndex, alpha, beta):
+
+            # Base Case: depth or leaf node is reached
+            if state.isWin() or state.isLose() or (depth == self.depth):
+                return self.evaluationFunction(state)
+            value = float("inf")
+
+            for action in state.getLegalActions(ghostIndex):
+
+                # Find the minimum value of the actions pacman will take if this is the last ghost agent
+                if ghostIndex == gameState.getNumAgents() - 1:
+                    pacmanSuccessorState = maxValue(state.generateSuccessor(ghostIndex, action), depth + 1, alpha, beta)
+                    value = min(value, pacmanSuccessorState)
+                    if value < alpha:
+                        return value
+                    
+                # Find the minimum value of the actions other ghost agents will take
+                else:
+                    ghostSuccessorState =  minValue(state.generateSuccessor(ghostIndex, action), depth, ghostIndex + 1, alpha, beta)
+                    value = min(value,ghostSuccessorState)
+                    if value < alpha:
+                        return value
+                beta = min(beta, value)
+
+            return value
+        
+        alpha = float("-inf")
+        beta = float("inf")
+        
+        # This is the maximum value of the tree. 
+        # We start with the inital legal actions pacman can take, and begin the recursive call of the minimax tree.
+        legalActions = gameState.getLegalActions(pacmanIndex)
+        for action in legalActions:
+            value =  minValue(gameState.generateSuccessor(pacmanIndex, action), pacmanIndex, 1, alpha, beta)
+            if value > alpha:
+                alpha = value
+                bestAction = action
+
+        return bestAction
+        
 
 class ExpectimaxAgent(MultiAgentSearchAgent):
     """
