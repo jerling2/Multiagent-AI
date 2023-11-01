@@ -129,6 +129,82 @@ class ReflexAgent(Agent):
         
    
 
+    def foodHeuristic(self, foodGrid, capsules, position, walls):
+        """
+        Determines the proximity of the location to the nearest food pellet
+        """
+        if not foodGrid:
+            raise("Only call this function when there are pellets left on the map.")
+        
+        foodLocations = foodGrid.asList()
+        foodLocations += capsules
+
+        # Find the closest food to pacman using Manhattan distance (lower is better)
+        foodHeuristic = float("inf")
+        for foodLocation in foodLocations:
+            manhattanFoodDistance = manhattanDistance(position, foodLocation)
+            euclidianFoodDistance = self.euclidianDistance(position, foodLocation)
+            punishment = self.wallPunishment(position, foodLocation, walls)
+            totalCost = manhattanFoodDistance + punishment + euclidianFoodDistance
+            if foodHeuristic > totalCost:
+                foodHeuristic = totalCost
+        
+        return foodHeuristic
+    
+    def euclidianDistance(self, pos1, pos2):
+        x1,y1 = pos1
+        x2, y2 = pos2
+        return sqrt((x2 - x1)**2 + (y2 - y1)**2)
+    
+    def wallPunishment(self, pos1, pos2, walls):
+        """
+        This penalizes the cost if the manhattan distance runs into the wall
+        """
+        x1, y1 = pos1
+        x2, y2 = pos2
+        # Determine the direction along the x-axis
+        x_direction = 1 if x2 > x1 else -1
+        # Determine the direction along the y-axis
+        y_direction = 1 if y2 > y1 else -1
+
+        wall_in_x, wall_in_y = False, False
+
+        # Move along the x-axis
+        for x in range((x1 + x_direction), (x2 + x_direction), x_direction):
+            if walls[x][y1]:
+                wall_in_x = True
+            if walls[x][y2]:
+                wall_in_y = True
+
+        # Move along the y-axis
+        for y in range((y1 + y_direction), (y2+ y_direction), y_direction):
+            if walls[x2][y]:
+                wall_in_x = True
+            if walls[x1][y]:
+                wall_in_y = True
+
+        return 2 if wall_in_y and wall_in_x else 0
+
+    
+    
+    def proximityToGhosts(self, ghostLocations, position):
+        """
+        Determine the proximity of the location to the nearest non-scared ghost
+        """
+        if not ghostLocations:
+            return 0
+        
+        # Find the closest ghost to pacman using Manhattan distance
+        closestGhostDistance = float("-inf")
+        for ghostLocation in ghostLocations:
+            currentGhostDistance = manhattanDistance(position, ghostLocation)
+            if currentGhostDistance > closestGhostDistance:
+                closestGhostDistance = currentGhostDistance
+
+        return closestGhostDistance
+        
+   
+
     def evaluationFunction(self, currentGameState, action):
         """
         Design a better evaluation function here.
@@ -145,7 +221,7 @@ class ReflexAgent(Agent):
         to create a masterful evaluation function.
         """
 
-        # TODO: This scores Q1 4/4 but it doesn't account for scaredTimers, so pacman has random pauses where he just stands there, menacingly
+        # NOTE: This scores Q1 4/4 but it doesn't account for scaredTimers, so pacman has random pauses where he just stands there, menacingly
 
         successorGameState = currentGameState.generatePacmanSuccessor(action)
         currentPosition = currentGameState.getPacmanPosition()
@@ -161,8 +237,11 @@ class ReflexAgent(Agent):
         maxReward = manhattanDistance((0,0), (currentGameState.data.layout.width, currentGameState.data.layout.height))
 
         # First, check to see if a food pellet was consumed by the action
+        # NOTE This doesn't account for capsules. Can append them for performance
+
         if len(successorFood.asList()) < len(currentFood.asList()):
             successorFoodHeuristic = 0
+
         # If not, see how close each of the states are to eating a pellet
         else:
             successorFoodHeuristic = self.foodHeuristic(successorFood, currentCapsules, successorPosition, walls)
@@ -255,8 +334,8 @@ class MinimaxAgent(MultiAgentSearchAgent):
         gameState.isLose():
         Returns whether or not the game state is a losing state
         """
-        "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        
+        
 
 class AlphaBetaAgent(MultiAgentSearchAgent):
     """
