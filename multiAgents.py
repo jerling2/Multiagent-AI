@@ -515,10 +515,65 @@ def betterEvaluationFunction(currentGameState):
     Your extreme ghost-hunting, pellet-nabbing, food-gobbling, unstoppable
     evaluation function (question 5).
 
-    DESCRIPTION: <write something here so we know what you did>
+    DESCRIPTION: We want to punish pacman for getting close to a non-scared
+    ghost, and we want to really punish pacman for colliding with a ghost.
+    We want to reward pacman for being close to capsules and to the closest
+    food. 
+    NOTE: we only deal with 'future' states here. So Pacman has a hard time
+    finding the motivation to eat the food right in front of him. Because,
+    in the future, he has already eaten it. We sort of get around this problem
+    but using currentGameState.getScore. This especially helps Pacman find the
+    courage of eating that scared ghost he's been chasing around.
     """
-    "*** YOUR CODE HERE ***"
-    util.raiseNotDefined()
+    # Grab all the relevant information about the state.
+    pacmanPosition = currentGameState.getPacmanPosition()
+    foodGrid = currentGameState.getFood()
+    foodList = foodGrid.asList()
+    ghostList = currentGameState.getGhostStates()
+    capsuleList = currentGameState.getCapsules()
+
+    # ------- Tweakable Weights ------- #
+    PACMAN_FLEE_RADIUS = 5
+    PACMAN_CAPSULE_DETECTION_RADIUS = 10
+    PACMAN_FOOD_DETECTION_RADIUS = 10
+    WEIGHTS = [1, 1, 1, 1]
+    # --------------------------------- #
+
+    ghostInfluence = 0
+    for ghostState in ghostList:
+        ghostPosition = ghostState.getPosition()
+        distFromGhost = manhattanDistance(ghostPosition, pacmanPosition)
+        # We want to reward pacman for eating capsules and chasing scared ghosts.
+        if ghostState.scaredTimer > 0:
+            ghostInfluence += 100
+            ghostInfluence -= distFromGhost
+        # We want to REALLY punish pacman from colliding with a non-scared ghost.
+        if distFromGhost == 0:
+            ghostInfluence = -1000
+        # We want to punish pacman for being close to a non-scared ghost.
+        elif distFromGhost < PACMAN_FLEE_RADIUS:
+            ghostInfluence += distFromGhost - PACMAN_FLEE_RADIUS
+
+    capsuleInfluence = 0
+    for capsulePosition in capsuleList:
+        distFromCapsule = manhattanDistance(capsulePosition, pacmanPosition)
+        # We want to reward pacman for being close to a capsule.
+        if distFromCapsule < PACMAN_CAPSULE_DETECTION_RADIUS:
+            capsuleInfluence += -1 * (distFromCapsule - PACMAN_CAPSULE_DETECTION_RADIUS)
+  
+    foodInfluence = 0
+    minFoodDist = float("inf")
+    for foodPosition in foodList:
+        distFromFood = manhattanDistance(foodPosition, pacmanPosition)
+        if minFoodDist > distFromFood:
+            minFoodDist = distFromFood
+        # We want to reward pacman for being close to the closest food.
+        foodInfluence = -1 * (minFoodDist - PACMAN_FOOD_DETECTION_RADIUS)
+
+    totalScore = ghostInfluence * WEIGHTS[0] + capsuleInfluence * WEIGHTS[1]
+    totalScore += foodInfluence * WEIGHTS[2] + currentGameState.getScore() * WEIGHTS[3]
+    return totalScore
+
 
 # Abbreviation
 better = betterEvaluationFunction
